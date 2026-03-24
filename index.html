@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elections Municipales - 1er tour 2020 vs 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #151820;
+    --border: #1e2230;
+    --text: #d4d6db;
+    --text-dim: #6b7080;
+    --accent: #6c63ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.4; font-size: 13px; }
+  .header { text-align: center; padding: 1.2rem 1rem 0.5rem; }
+  .header h1 { font-size: 1.5rem; font-weight: 700; background: linear-gradient(135deg, #6c63ff, #48c6ef); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header p { color: var(--text-dim); margin-top: 0.3rem; font-size: 0.8rem; }
+  .header .tag { display: inline-block; background: rgba(108,99,255,0.15); color: #8b83ff; padding: 0.15rem 0.6rem; border-radius: 20px; font-size: 0.7rem; margin-top: 0.3rem; }
+  .kpi-row { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; padding: 0.5rem 1rem; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 1rem; min-width: 140px; text-align: center; }
+  .kpi .label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); }
+  .kpi .value { font-size: 1.4rem; font-weight: 700; margin: 0.1rem 0; }
+  .kpi .sub { font-size: 0.7rem; color: var(--text-dim); }
+  .up { color: #4ade80; }
+  .down { color: #f87171; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; padding: 0.4rem 1rem; max-width: 1600px; margin: 0 auto; }
+  .grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .grid.quad { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem; }
+  .card h2 { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text); }
+  .card canvas { width: 100% !important; }
+  .full-width { grid-column: 1 / -1; }
+  .table-scroll { max-height: 400px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  th, td { padding: 0.3rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { position: sticky; top: 0; background: var(--card); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 0.6rem; letter-spacing: 0.5px; }
+  tr:hover { background: rgba(108,99,255,0.05); }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.65rem; font-weight: 600; }
+  .nav { display: flex; justify-content: center; gap: 0.3rem; padding: 0.5rem; flex-wrap: wrap; }
+  .nav a { color: var(--text-dim); text-decoration: none; padding: 0.25rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.7rem; transition: all 0.2s; }
+  .nav a:hover, .nav a.active { background: var(--accent); color: white; border-color: var(--accent); }
+  section { scroll-margin-top: 0.5rem; }
+  .section-title { text-align: center; padding: 1rem 0.5rem 0.3rem; }
+  .section-title h2 { font-size: 1rem; font-weight: 600; }
+  .section-title p { color: var(--text-dim); font-size: 0.7rem; }
+  @media (max-width: 1200px) { .grid.quad { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 900px) {
+    .grid, .grid.triple, .grid.quad { grid-template-columns: 1fr; }
+    .kpi-row { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Elections Municipales : 2020 vs 2026</h1>
+  <p>Comparaison des resultats - Source: data.gouv.fr</p>
+  <div class="tag">1er tour uniquement</div>
+  <div id="kpiLine" style="margin-top:0.5rem;font-size:0.75rem;color:var(--text-dim)"></div>
+</div>
+
+<nav class="nav">
+  <a href="#percee">Score de percee</a>
+  <a href="#nuances">Nuances</a>
+  <a href="#presence">Presence vs Performance</a>
+  <a href="#seuils">Seuils T1</a>
+  <a href="#bascules">Bascules</a>
+  <a href="#ecart-taille">Ecarts par taille</a>
+  <a href="#grandes-villes">Grandes villes</a>
+  <a href="#gains-partis">Gains par parti</a>
+</nav>
+
+<section id="percee">
+  <div class="section-title">
+    <h2>Score de Percee - T1 2026 vs T1 2020</h2>
+    <p>Score composite (-100 a +100) agregant 6 indicateurs : multiplicateur de voix, evolution du % national, mediane nette des gains locaux, croissance de presence, ratio communes en gain/perte, progression des listes >20%</p>
+  </div>
+  <div class="grid">
+    <div class="card full-width"><h2>Score de percee global</h2><canvas id="chartPercee"></canvas></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h2>Detail des 5 indicateurs (normalises)</h2><button id="btnToggleRadar" style="margin-bottom:0.5rem;padding:0.3rem 0.8rem;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:0.8rem">Tout masquer</button><canvas id="chartPerceeRadar"></canvas></div>
+    <div class="card">
+      <h2>Detail par parti</h2>
+      <div class="table-scroll" id="tablePercee"></div>
+    </div>
+  </div>
+</section>
+
+
+
+<section id="nuances">
+  <div class="grid">
+    <div class="card full-width"><h2>% de voix par nuance : T1 2020 vs T1 2026</h2><canvas id="chartNuanceCompare"></canvas></div>
+    <div class="card full-width"><h2>Multiplicateur de voix par nuance (x fois 2020)</h2><canvas id="chartNuanceMultiplier"></canvas></div>
+  </div>
+</section>
+
+<section id="presence">
+  <div class="section-title">
+    <h2>Presence vs Performance</h2>
+    <p>X = communes ou le parti se presente | Y = % des voix nationales | Taille = communes en tete au T1. Survolez pour les details.</p>
+  </div>
+  <div class="grid">
+    <div class="card full-width"><h2>Ecart de presence par parti (nb communes 2026 - 2020)</h2><canvas id="chartPresenceEcart"></canvas></div>
+  </div>
+  <div class="grid">
+    <div class="card full-width"><h2>Trajectoire 2020 → 2026 (X = communes >10% | Y = % voix nationales | taille = communes en tete)</h2><div style="position:relative;height:700px"><canvas id="chartBubbleTrajectory"></canvas></div></div>
+  </div>
+</section>
+
+
+<section id="bascules">
+  <div class="section-title">
+    <h2>Bascules entre blocs (T1 2020 -> T1 2026)</h2>
+    <p>Communes ou la liste en tete a change de bloc politique</p>
+  </div>
+  <div class="grid">
+    <div class="card"><h2>Flux de bascules entre blocs</h2><canvas id="chartBascules"></canvas></div>
+    <div class="card">
+      <h2>Principales villes qui basculent (>5k inscrits)</h2>
+      <div class="table-scroll" id="tableBascules"></div>
+    </div>
+  </div>
+</section>
+
+<section id="seuils">
+  <div class="section-title">
+    <h2>Listes depassant un seuil au T1</h2>
+    <p>Nombre de listes ayant obtenu plus de X% des exprimes dans leur commune, par nuance</p>
+  </div>
+  <div class="grid" id="seuilCharts"></div>
+</section>
+
+<section id="ecart-taille">
+  <div class="section-title">
+    <h2>Ecarts par taille de commune</h2>
+    <p>Nuances triees par plus grand ecart entre 2020 et 2026, selon la taille de la commune (inscrits)</p>
+  </div>
+  <div class="grid" id="ecartTailleCharts"></div>
+</section>
+
+<section id="grandes-villes">
+  <div class="grid">
+    <div class="card full-width">
+      <h2>Grandes villes - Bascules de bloc</h2>
+      <div class="table-scroll" id="tableGV"></div>
+    </div>
+  </div>
+</section>
+
+<section id="gains-partis">
+  <div class="section-title">
+    <h2>Plus gros gains par parti au T1</h2>
+    <p>Pour chaque parti autonome, les communes ou il progresse le plus en points entre 2020 et 2026</p>
+  </div>
+  <div class="grid">
+    <div class="card full-width"><h2>Mediane des gains et pertes par parti (pts)</h2><canvas id="chartGainsSummary"></canvas></div>
+  </div>
+  <div class="grid" id="gainsPartisCharts"></div>
+</section>
+
+<script>
+Chart.defaults.color = '#d4d6db';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.padding = 10;
+Chart.defaults.plugins.legend.labels.font = { size: 10 };
+
+function fmt(n) { return n.toLocaleString('fr-FR'); }
+const HIDDEN = new Set(['Divers', 'Sans étiquette', 'Non classé', 'Gilets jaunes', 'Animaliste', 'Régionalistes']);
+function isVisible(label) { return !HIDDEN.has(label); }
+
+fetch('data.json').then(r => r.json()).then(D => {
+  // === Score de percée ===
+  const perc = D.percee;
+
+  // Bar chart - score global
+  new Chart(document.getElementById('chartPercee'), {
+    type: 'bar',
+    data: {
+      labels: perc.map(d => d.parti),
+      datasets: [{ label: 'Score de percée', data: perc.map(d => d.score_percee), backgroundColor: perc.map(d => d.score_percee >= 0 ? (D.nuance_colors[d.parti] || '#4ade80') + 'dd' : (D.nuance_colors[d.parti] || '#f87171') + '88'), borderColor: perc.map(d => d.score_percee >= 0 ? '#4ade80' : '#f87171'), borderWidth: 2 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: ctx => `Score: ${ctx.parsed.x > 0 ? '+' : ''}${ctx.parsed.x}`,
+        afterLabel: ctx => {
+          const d = perc[ctx.dataIndex];
+          return `x${d.multiplicateur} voix | ${d.evol_pct > 0 ? '+' : ''}${d.evol_pct} pts | ${d.presence_2020}->${d.presence_2026} communes`;
+        }
+      }}},
+      scales: { x: { grid: { color: '#2a2d3a' }, min: -100, max: 100, title: { display: true, text: 'Score (-100 declin / +100 percee)' } }, y: { grid: { display: false } } }
+    }
+  });
+
+  // Radar chart
+  const radarLabels = D.percee_metric_labels;
+  const top5 = perc;
+  const radarChart = new Chart(document.getElementById('chartPerceeRadar'), {
+    type: 'radar',
+    data: {
+      labels: radarLabels,
+      datasets: top5.map(d => ({
+        label: d.parti,
+        data: D.percee_metrics.map(m => d[m + '_norm']),
+        borderColor: D.nuance_colors[d.parti] || '#999',
+        backgroundColor: (D.nuance_colors[d.parti] || '#999') + '33',
+        borderWidth: 2,
+        pointRadius: 3
+      }))
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', onClick: Chart.defaults.plugins.legend.onClick } },
+      scales: { r: { min: -100, max: 100, grid: { color: '#2a2d3a' }, angleLines: { color: '#2a2d3a' }, pointLabels: { color: '#e4e6eb', font: { size: 10 } }, ticks: { display: false } } }
+    }
+  });
+
+  // Toggle all button
+  const btnToggle = document.getElementById('btnToggleRadar');
+  let radarAllHidden = false;
+  btnToggle.addEventListener('click', () => {
+    radarAllHidden = !radarAllHidden;
+    radarChart.data.datasets.forEach((ds, i) => { radarChart.setDatasetVisibility(i, !radarAllHidden); });
+    radarChart.update();
+    btnToggle.textContent = radarAllHidden ? 'Tout afficher' : 'Tout masquer';
+  });
+
+  // Table
+  let percHtml = '<table><thead><tr><th>Parti</th><th>Score</th><th>Voix x</th><th>Evol %</th><th>Med. nette</th><th>Presence</th><th>Listes >20%</th></tr></thead><tbody>';
+  perc.forEach(d => {
+    const scoreColor = d.score_percee > 0 ? '#4ade80' : '#f87171';
+    percHtml += `<tr><td><strong style="color:${D.nuance_colors[d.parti] || '#fff'}">${d.parti}</strong></td><td><span style="color:${scoreColor};font-weight:700">${d.score_percee > 0 ? '+' : ''}${d.score_percee}</span></td><td>x${d.multiplicateur}</td><td>${d.evol_pct > 0 ? '+' : ''}${d.evol_pct} pts</td><td>${d.mediane_nette > 0 ? '+' : ''}${d.mediane_nette} pts</td><td>${d.presence_2020} -> ${d.presence_2026} (${d.croissance_presence > 0 ? '+' : ''}${d.croissance_presence}%)</td><td>${d.nb_listes_2020} -> ${d.nb_listes_2026} (${d.croissance_listes > 0 ? '+' : ''}${d.croissance_listes}%)</td></tr>`;
+  });
+  percHtml += '</tbody></table>';
+  document.getElementById('tablePercee').innerHTML = percHtml;
+
+  // === KPI line ===
+  const p20 = D.national_participation['2020'];
+  const p26 = D.national_participation['2026'];
+  const evolPart = (p26.taux_participation - p20.taux_participation).toFixed(1);
+  document.getElementById('kpiLine').innerHTML = `Participation : <strong>${p20.taux_participation}%</strong> (2020) → <strong>${p26.taux_participation}%</strong> (2026) <span style="color:${+evolPart>0?'#4ade80':'#f87171'}">${+evolPart>0?'+':''}${evolPart}pts</span> | ${fmt(p26.inscrits)} inscrits | ${fmt(p26.votants)} votants`;
+
+  // === Nuance comparison ===
+  const AUTONOMES_NU = new Set(Object.keys(D.gains_par_parti));
+  const allNuances = [...new Set([...D.nuance_national['2020'].map(d => d.nuance_label), ...D.nuance_national['2026'].map(d => d.nuance_label)])].filter(n => AUTONOMES_NU.has(n));
+  allNuances.sort((a, b) => {
+    const va = (D.nuance_national['2026'].find(d => d.nuance_label === a) || {pct:0}).pct;
+    const vb = (D.nuance_national['2026'].find(d => d.nuance_label === b) || {pct:0}).pct;
+    return vb - va;
+  });
+  const top15 = allNuances.slice(0, 15);
+  new Chart(document.getElementById('chartNuanceCompare'), {
+    type: 'bar',
+    data: {
+      labels: top15,
+      datasets: [
+        { label: 'T1 2020', data: top15.map(n => (D.nuance_national['2020'].find(d => d.nuance_label === n) || {pct:0}).pct), backgroundColor: top15.map(n => (D.nuance_colors[n] || '#999') + '88') },
+        { label: 'T1 2026', data: top15.map(n => (D.nuance_national['2026'].find(d => d.nuance_label === n) || {pct:0}).pct), backgroundColor: top15.map(n => (D.nuance_colors[n] || '#999') + 'dd') },
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, grid: { color: '#2a2d3a' }, title: { display: true, text: '% des voix' } }, x: { grid: { display: false } } } }
+  });
+
+  // === Multiplier chart: x fois le nombre de voix 2020 ===
+  const multData = top15.map(n => {
+    const v20 = (D.nuance_national['2020'].find(d => d.nuance_label === n) || {voix:0}).voix;
+    const v26 = (D.nuance_national['2026'].find(d => d.nuance_label === n) || {voix:0}).voix;
+    return { label: n, mult: v20 > 0 ? +(v26 / v20).toFixed(2) : null, voix20: v20, voix26: v26 };
+  }).filter(d => d.mult !== null).sort((a, b) => b.mult - a.mult);
+
+  new Chart(document.getElementById('chartNuanceMultiplier'), {
+    type: 'bar',
+    data: {
+      labels: multData.map(d => d.label),
+      datasets: [{
+        label: 'x fois 2020',
+        data: multData.map(d => d.mult),
+        backgroundColor: multData.map(d => (D.nuance_colors[d.label] || '#999') + 'cc')
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          label: ctx => `x${ctx.parsed.x}`,
+          afterLabel: ctx => {
+            const d = multData[ctx.dataIndex];
+            return `2020: ${fmt(d.voix20)} voix\n2026: ${fmt(d.voix26)} voix`;
+          }
+        }}
+      },
+      scales: {
+        x: { grid: { color: '#2a2d3a' }, title: { display: true, text: 'Multiplicateur (x fois 2020)' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  // === Ecart de présence par parti ===
+  const presData = D.percee.map(d => ({
+    parti: d.parti,
+    ecart: d.presence_2026 - d.presence_2020,
+    p20: d.presence_2020,
+    p26: d.presence_2026
+  })).sort((a, b) => b.ecart - a.ecart);
+
+  new Chart(document.getElementById('chartPresenceEcart'), {
+    type: 'bar',
+    data: {
+      labels: presData.map(d => d.parti),
+      datasets: [{
+        label: 'Ecart communes',
+        data: presData.map(d => d.ecart),
+        backgroundColor: presData.map(d => (D.nuance_colors[d.parti] || '#999') + 'cc')
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { afterLabel: ctx => {
+          const d = presData[ctx.dataIndex];
+          return `2020: ${d.p20} communes | 2026: ${d.p26} communes`;
+        }}}
+      },
+      scales: { x: { grid: { color: '#2a2d3a' }, title: { display: true, text: 'Ecart nombre de communes' } }, y: { grid: { display: false } } }
+    }
+  });
+
+  // === Bubble charts: presence vs performance ===
+  // === Trajectory bubble chart ===
+  const AUTONOMES_B = new Set(Object.keys(D.gains_par_parti));
+  const b20 = D.bubble['2020'].filter(d => AUTONOMES_B.has(d.nuance_label));
+  const b26 = D.bubble['2026'].filter(d => AUTONOMES_B.has(d.nuance_label));
+  const allPartis = [...new Set([...b20.map(d => d.nuance_label), ...b26.map(d => d.nuance_label)])];
+  const allEnTete = [...b20, ...b26].map(d => d.nb_en_tete);
+  const maxEnTete = Math.max(...allEnTete, 1);
+
+  // Arrow plugin with labels
+  const arrowPlugin = {
+    id: 'arrowLines',
+    afterDatasetsDraw(chart) {
+      const ctx = chart.ctx;
+      const meta20 = chart.getDatasetMeta(0);
+      const meta26 = chart.getDatasetMeta(1);
+      for (let i = 0; i < meta20.data.length; i++) {
+        const p1 = meta20.data[i];
+        const p2 = meta26.data[i];
+        if (!p1 || !p2) continue;
+        const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.sqrt(dx*dx + dy*dy);
+        if (len < 8) continue;
+        const color = chart.data.datasets[0].borderColor[i] || '#999';
+        const angle = Math.atan2(dy, dx);
+        // Get bubble radii
+        const r1 = p1.options ? p1.options.radius || p1.r || 5 : 5;
+        const r2 = p2.options ? p2.options.radius || p2.r || 5 : 5;
+        // Start/end at bubble edges
+        const sx = x1 + Math.cos(angle) * (r1 + 2);
+        const sy = y1 + Math.sin(angle) * (r1 + 2);
+        const ex = x2 - Math.cos(angle) * (r2 + 2);
+        const ey = y2 - Math.sin(angle) * (r2 + 2);
+        const edx = ex - sx, edy = ey - sy;
+        const elen = Math.sqrt(edx*edx + edy*edy);
+        if (elen < 5) { ctx.restore(); continue; }
+        ctx.save();
+        // Line
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.globalAlpha = 0.9;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        // Arrowhead
+        const headLen = 12;
+        const eAngle = Math.atan2(edy, edx);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - headLen * Math.cos(eAngle - 0.35), ey - headLen * Math.sin(eAngle - 0.35));
+        ctx.lineTo(ex - headLen * Math.cos(eAngle + 0.35), ey - headLen * Math.sin(eAngle + 0.35));
+        ctx.closePath();
+        ctx.fill();
+        // Label at midpoint
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const name = trajLabels[i];
+        const short = name.length > 12 ? name.slice(0, 10) + '..' : name;
+        ctx.globalAlpha = 1;
+        ctx.font = 'bold 9px Segoe UI, sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#0f1117';
+        ctx.lineWidth = 3;
+        ctx.strokeText(short, mx + 5, my - 5);
+        ctx.fillText(short, mx + 5, my - 5);
+        ctx.restore();
+      }
+    }
+  };
+
+  const trajLabels = allPartis;
+  const getData = (src, year) => trajLabels.map(n => {
+    const d = src.find(d => d.nuance_label === n);
+    return d ? { x: d.nb_communes_presente || 0.5, y: d.pct_voix, r: Math.max(4, Math.sqrt(d.nb_en_tete / maxEnTete) * 30) } : { x: 0.5, y: 0, r: 3 };
+  });
+
+  new Chart(document.getElementById('chartBubbleTrajectory'), {
+    type: 'bubble',
+    data: {
+      datasets: [
+        { label: 'T1 2020', data: getData(b20), backgroundColor: trajLabels.map(n => (D.nuance_colors[n] || '#999') + '55'), borderColor: trajLabels.map(n => D.nuance_colors[n] || '#999'), borderWidth: 1, borderDash: [3, 3] },
+        { label: 'T1 2026', data: getData(b26), backgroundColor: trajLabels.map(n => (D.nuance_colors[n] || '#999') + 'cc'), borderColor: trajLabels.map(n => D.nuance_colors[n] || '#999'), borderWidth: 2 },
+      ]
+    },
+    plugins: [arrowPlugin],
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: {
+          title: ctx => trajLabels[ctx[0].dataIndex],
+          label: ctx => {
+            const year = ctx.datasetIndex === 0 ? '2020' : '2026';
+            const src = ctx.datasetIndex === 0 ? b20 : b26;
+            const d = src.find(d => d.nuance_label === trajLabels[ctx.dataIndex]);
+            if (!d) return `${year}: absent`;
+            return [`${year}: ${d.nb_communes_presente} communes >10%`, `${d.pct_voix}% voix (${fmt(d.voix)})`, `${d.nb_en_tete} communes en tete`];
+          }
+        }}
+      },
+      scales: {
+        x: { grid: { color: '#1e2230' }, title: { display: true, text: 'Communes ou le parti fait >10%' }, type: 'logarithmic', min: 1 },
+        y: { grid: { color: '#1e2230' }, title: { display: true, text: '% des voix nationales' }, beginAtZero: true }
+      }
+    }
+  });
+
+
+  // === Bascules ===
+  const basc = D.bascule_counts.filter(d => isVisible(d.bloc_2020) && isVisible(d.bloc_2026));
+  new Chart(document.getElementById('chartBascules'), {
+    type: 'bar',
+    data: {
+      labels: basc.map(d => d.bascule),
+      datasets: [{
+        label: 'Nb communes',
+        data: basc.map(d => d.nb),
+        backgroundColor: basc.map(d => (D.bloc_colors[d.bloc_2026] || '#999') + 'cc'),
+        borderColor: basc.map(d => D.bloc_colors[d.bloc_2020] || '#999'),
+        borderWidth: 2
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: '#2a2d3a' }, title: { display: true, text: 'Nombre de communes' } }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  // Bascules table
+  const tb = D.top_bascules.filter(d => isVisible(d.bloc_2020) && isVisible(d.bloc_2026));
+  let bhtml = '<table><thead><tr><th>Commune</th><th>Inscrits</th><th>2020</th><th>2026</th><th>Bascule</th></tr></thead><tbody>';
+  tb.forEach(v => {
+    bhtml += `<tr><td><strong>${v.libelle_commune}</strong></td><td>${fmt(v.inscrits)}</td><td>${v.nuance_2020} <span style="color:var(--text-dim)">(${v.bloc_2020})</span></td><td>${v.nuance_2026} <span style="color:var(--text-dim)">(${v.bloc_2026})</span></td><td><span class="badge" style="background:${D.bloc_colors[v.bloc_2020]}44;color:${D.bloc_colors[v.bloc_2020]}">${v.bloc_2020}</span> -> <span class="badge" style="background:${D.bloc_colors[v.bloc_2026]}44;color:${D.bloc_colors[v.bloc_2026]}">${v.bloc_2026}</span></td></tr>`;
+  });
+  bhtml += '</tbody></table>';
+  document.getElementById('tableBascules').innerHTML = bhtml;
+
+  // === Seuils de score ===
+  const seuilContainer = document.getElementById('seuilCharts');
+  D.threshold_labels.forEach((label, i) => {
+    const cardEl = document.createElement('div');
+    cardEl.className = 'card';
+    cardEl.innerHTML = `<h2>${label} des exprimes</h2><canvas id="chartSeuil${i}"></canvas>`;
+    seuilContainer.appendChild(cardEl);
+
+    const AUTONOMES = new Set(Object.keys(D.gains_par_parti));
+    const d20 = (D.threshold_data['2020'][label] || []).filter(d => AUTONOMES.has(d.nuance_label));
+    const d26 = (D.threshold_data['2026'][label] || []).filter(d => AUTONOMES.has(d.nuance_label));
+    const allLabels = [...new Set([...d20.map(d => d.nuance_label), ...d26.map(d => d.nuance_label)])];
+    // Sort by 2026 value
+    allLabels.sort((a, b) => {
+      const va = (d26.find(d => d.nuance_label === a) || {nb:0}).nb;
+      const vb = (d26.find(d => d.nuance_label === b) || {nb:0}).nb;
+      return vb - va;
+    });
+    const top = allLabels;
+
+    new Chart(document.getElementById(`chartSeuil${i}`), {
+      type: 'bar',
+      data: {
+        labels: top,
+        datasets: [
+          { label: 'T1 2020', data: top.map(n => (d20.find(d => d.nuance_label === n) || {nb:0}).nb), backgroundColor: top.map(n => (D.nuance_colors[n] || '#999') + '88') },
+          { label: 'T1 2026', data: top.map(n => (d26.find(d => d.nuance_label === n) || {nb:0}).nb), backgroundColor: top.map(n => (D.nuance_colors[n] || '#999') + 'dd') },
+        ]
+      },
+      options: {
+        indexAxis: 'y', responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: { x: { grid: { color: '#2a2d3a' }, title: { display: true, text: 'Nb listes' } }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+      }
+    });
+  });
+
+  // === Ecarts par taille de ville ===
+  const container = document.getElementById('ecartTailleCharts');
+  const AUTONOMES2 = new Set(Object.keys(D.gains_par_parti));
+  // Compute global min/max across all size categories
+  let ecartGlobalMin = 0, ecartGlobalMax = 0;
+  D.size_labels.forEach(sz => {
+    const items = (D.ecart_par_taille[sz] || []).filter(d => AUTONOMES2.has(d.nuance_label)).slice(0, 10);
+    items.forEach(d => { ecartGlobalMin = Math.min(ecartGlobalMin, d.ecart); ecartGlobalMax = Math.max(ecartGlobalMax, d.ecart); });
+  });
+  const ecartBound = Math.ceil(Math.max(Math.abs(ecartGlobalMin), ecartGlobalMax));
+
+  D.size_labels.forEach((sz, i) => {
+    const cardEl = document.createElement('div');
+    cardEl.className = 'card';
+    cardEl.innerHTML = `<h2>Communes ${sz} inscrits</h2><canvas id="chartEcart${i}"></canvas>`;
+    container.appendChild(cardEl);
+
+    const items = D.ecart_par_taille[sz] || [];
+    const filtered = items.filter(d => AUTONOMES2.has(d.nuance_label)).slice(0, 10);
+    if (filtered.length === 0) { cardEl.innerHTML += '<p style="color:var(--text-dim);text-align:center;padding:2rem">Pas de données</p>'; return; }
+    new Chart(document.getElementById(`chartEcart${i}`), {
+      type: 'bar',
+      data: {
+        labels: filtered.map(d => d.nuance_label),
+        datasets: [{ label: 'Ecart (pts)', data: filtered.map(d => d.ecart), backgroundColor: filtered.map(d => (D.nuance_colors[d.nuance_label] || '#999') + 'cc') }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { afterLabel: ctx => {
+            const d = filtered[ctx.dataIndex];
+            return `2020: ${d.pct_2020}% (${d.nb_2020}) -> 2026: ${d.pct_2026}% (${d.nb_2026})`;
+          }}}
+        },
+        scales: { x: { grid: { color: '#2a2d3a' }, min: -ecartBound, max: ecartBound, title: { display: true, text: 'pts' } }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+      }
+    });
+  });
+
+  // === Grandes villes table (bascules only) ===
+  const blocOrder = D.bloc_order;
+  const gv = D.grandes_villes.filter(v => v.bascule).sort((a, b) => {
+    const ia = blocOrder.indexOf(a.bloc_2020);
+    const ib = blocOrder.indexOf(b.bloc_2020);
+    if (ia !== ib) return ia - ib;
+    const ja = blocOrder.indexOf(a.bloc_2026);
+    const jb = blocOrder.indexOf(b.bloc_2026);
+    if (ja !== jb) return ja - jb;
+    return (b.inscrits_2026 || 0) - (a.inscrits_2026 || 0);
+  });
+  let html = '<table><thead><tr><th>Commune</th><th>Inscrits 2026</th><th>Nuance 2020</th><th>Bloc 2020</th><th>Nuance 2026</th><th>Bloc 2026</th></tr></thead><tbody>';
+  gv.forEach(v => {
+    const ins = v.inscrits_2026 ? fmt(v.inscrits_2026) : '-';
+    html += `<tr><td><strong>${v.libelle_commune || '-'}</strong></td><td>${ins}</td><td>${v.nuance_2020 || '-'}</td><td><span class="badge" style="background:${D.bloc_colors[v.bloc_2020]||'#999'}44;color:${D.bloc_colors[v.bloc_2020]||'#999'}">${v.bloc_2020 || '-'}</span></td><td>${v.nuance_2026 || '-'}</td><td><span class="badge" style="background:${D.bloc_colors[v.bloc_2026]||'#999'}44;color:${D.bloc_colors[v.bloc_2026]||'#999'}">${v.bloc_2026 || '-'}</span></td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('tableGV').innerHTML = html;
+
+  // === Gains/Pertes summary chart ===
+  const summaryData = Object.entries(D.gains_par_parti).map(([parti, communes]) => {
+    const gains = communes.filter(c => c.gain > 0).map(c => c.gain).sort((a, b) => b - a);
+    const pertes = communes.filter(c => c.gain < 0).map(c => c.gain).sort((a, b) => a - b);
+    const medGain = gains.length > 0 ? +(gains[Math.floor(gains.length / 2)]).toFixed(1) : 0;
+    const medPerte = pertes.length > 0 ? +(pertes[Math.floor(pertes.length / 2)]).toFixed(1) : 0;
+    return { parti, medGain, medPerte, nbGain: gains.length, nbPerte: pertes.length };
+  }).sort((a, b) => b.medGain - a.medGain);
+
+  new Chart(document.getElementById('chartGainsSummary'), {
+    type: 'bar',
+    data: {
+      labels: summaryData.map(d => d.parti),
+      datasets: [
+        { label: 'Mediane des gains (pts)', data: summaryData.map(d => d.medGain), backgroundColor: summaryData.map(d => (D.nuance_colors[d.parti] || '#999') + 'dd') },
+        { label: 'Mediane des pertes (pts)', data: summaryData.map(d => d.medPerte), backgroundColor: summaryData.map(d => (D.nuance_colors[d.parti] || '#999') + '55') },
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { afterLabel: ctx => {
+          const d = summaryData[ctx.dataIndex];
+          return ctx.datasetIndex === 0 ? `${d.nbGain} communes en progression` : `${d.nbPerte} communes en recul`;
+        }}}
+      },
+      scales: { x: { grid: { color: '#2a2d3a' }, title: { display: true, text: 'Points' } }, y: { grid: { display: false } } }
+    }
+  });
+
+  // === Gains par parti autonome ===
+  const gainsContainer = document.getElementById('gainsPartisCharts');
+  Object.entries(D.gains_par_parti).forEach(([parti, communes], i) => {
+    const cardEl = document.createElement('div');
+    cardEl.className = 'card';
+    cardEl.innerHTML = `<h2>${parti}</h2><canvas id="chartGains${i}"></canvas>`;
+    gainsContainer.appendChild(cardEl);
+
+    const data = communes.filter(c => c.gain > 0);
+    if (data.length === 0) { cardEl.innerHTML += '<p style="color:var(--text-dim);text-align:center;padding:2rem">Pas de données</p>'; return; }
+
+    new Chart(document.getElementById(`chartGains${i}`), {
+      type: 'bar',
+      data: {
+        labels: data.map(d => d.libelle_commune),
+        datasets: [
+          { label: 'T1 2020', data: data.map(d => d.pct_2020), backgroundColor: (D.nuance_colors[parti] || '#999') + '66' },
+          { label: 'T1 2026', data: data.map(d => d.pct_2026), backgroundColor: (D.nuance_colors[parti] || '#999') + 'dd' },
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { callbacks: { afterBody: ctx => {
+            const d = data[ctx[0].dataIndex];
+            return `Gain: +${d.gain} pts | ${d.inscrits ? fmt(d.inscrits) + ' inscrits' : ''}`;
+          }}}
+        },
+        scales: {
+          y: { beginAtZero: true, max: 100, grid: { color: '#2a2d3a' }, title: { display: true, text: '% exprimes' } },
+          x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 45 } }
+        }
+      }
+    });
+  });
+
+  // Nav highlight
+  document.querySelectorAll('.nav a').forEach(a => {
+    a.addEventListener('click', () => {
+      document.querySelectorAll('.nav a').forEach(x => x.classList.remove('active'));
+      a.classList.add('active');
+    });
+  });
+});
+</script>
+</body>
+</html>
